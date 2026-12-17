@@ -39,7 +39,7 @@ input,select{min-height:44px;padding:0 12px;border:1px solid var(--ln);border-ra
  <div id="g_load"><h1>솔랭내기</h1><p id="g_msg">불러오는 중…</p></div>
  <div id="g_home" hidden><h1>솔랭내기</h1><p>롤 솔랭 내기 점수판이에요. 새 내기를 만들거나, 친구에게 받은 참가 코드로 들어오세요.</p>
   <div class="hb"><button class="b pri big" id="go_new" type="button">새로 만들기<small>팀·참가자·규칙 설정</small></button><button class="b big" id="go_join" type="button">참가하기<small>참가 코드 + 비밀번호</small></button></div>
-  <div class="er" id="h_er"></div></div>
+  <button class="bk" id="go_adm" type="button" style="margin-top:14px">관리자 로그인</button><div class="er" id="h_er"></div></div>
  <form id="g_join" hidden><button class="bk" type="button" data-home>← 처음으로</button><h1>참가하기</h1><p>내기를 만든 친구에게 받은 참가 코드와 비밀번호를 넣어 주세요.</p>
   <label for="j_code">참가 코드</label><input id="j_code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: K7M2QX">
   <label for="j_pw">비밀번호</label><input id="j_pw" type="password" autocomplete="current-password">
@@ -68,8 +68,8 @@ header h1{font-size:clamp(36px,6vw,52px)}header p{margin:6px 0 0;color:#a9d6cf}
 .cc{font-weight:800;letter-spacing:.08em;color:#ffd56b}
 </style>
 <header><div class="wrap">
- <div><h1 id="h_name">솔랭내기 점수판</h1><p>참가 코드 <span class="cc" id="h_code"></span> · 팀 점수 = 팀원 (승 − 패) 합계 · 1인 최소 40판</p>
-  <div class="tl"><button class="b" id="o_set" type="button">설정</button><button class="b" id="o_inv" type="button">초대 링크 복사</button><button class="b" id="o_out" type="button">나가기</button></div></div>
+ <div><h1 id="h_name">솔랭내기 점수판</h1><p>참가 코드 <span class="cc" id="h_code"></span> · 팀 점수 = 팀원 (승 − 패) 합계 · 1인 최소 40판<span id="h_upd"></span></p>
+  <div class="tl"><button class="b" id="o_adm" type="button">관리자 로그인</button><button class="b ao" id="o_set" type="button">설정</button><button class="b" id="o_inv" type="button">초대 링크 복사</button><button class="b" id="o_out" type="button">나가기</button></div></div>
  <div class="hs"><div><b class="dd" id="h_dd">–</b><span id="h_end">마감일 미정</span></div><div><b id="h_g">0</b><span>전체 판수</span></div><div><b id="h_top">–</b><span>현재 1위</span></div></div>
 </div></header>
 
@@ -96,11 +96,18 @@ main{padding:20px 0 8px}main h2{font-size:26px;margin:4px 0 12px}
 .wl{grid-area:wl;font-weight:600;font-size:15px}.wl .w{color:var(--w)}.wl .l{color:var(--l)}.wl small{color:var(--mu);font-weight:600;margin-left:2px}.wl em{display:block;font-style:normal;font-size:13px;color:var(--gd)}
 .pg{grid-area:pg;display:grid;gap:4px;font-size:13px;color:var(--mu)}
 .bar{height:8px;border-radius:9px;background:var(--ln);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}.done .bar i{background:var(--w)}
-.bt{grid-area:bt;display:flex;gap:6px}.bt .b{padding:0 12px}
+.bt{grid-area:bt;display:flex;gap:6px}.bt .b{padding:0 12px}.b.u{color:var(--mu)}
+.rid{flex-basis:100%;font-size:12px;font-weight:600;color:var(--mu)}
+body:not(.adm) .ao{display:none!important}
+.ap{margin-top:20px;background:var(--pn);border:2px dashed var(--ac);border-radius:14px;padding:18px 16px}.ap h2{margin:0 0 6px}.ap p{margin:0 0 10px;color:var(--mu);font-size:14px}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:inherit;resize:vertical}
 .emp{padding:28px 16px;color:var(--mu)}
 @media(max-width:860px){.row{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"r n s" ". wl wl" ". pg pg" ". bt bt";gap:6px 12px}.bt .b{flex:1}.sc{font-size:30px}}
 </style>
-<main class="wrap"><h2>팀 순위</h2><div class="tms" id="teams"></div><h2>개인 기록</h2><div class="bd" id="board"><div class="emp">불러오는 중…</div></div></main>
+<main class="wrap"><h2>팀 순위</h2><div class="tms" id="teams"></div><h2>개인 기록</h2><div class="bd" id="board"><div class="emp">불러오는 중…</div></div>
+<div class="ap ao" id="adm"><h2>관리자 · 전적 반영</h2><p>전적 사이트에서 확인한 솔랭 결과를 JSON으로 넣으면, 넣은 사람의 승패를 <b>초기화한 뒤 기준 게임 이후 경기만</b> 다시 반영해요. 닷지·티어 기록은 그대로 둬요.</p>
+<textarea id="a_js" rows="6" spellcheck="false" placeholder='{"p0":{"rid":"이름#태그","base":1765960000000,"g":[[1765961000000,1],[1765965000000,0]],"tier":3}}'></textarea>
+<div class="ma"><button class="b pri" id="a_go" type="button">초기화 후 반영</button></div><div class="er" id="a_er"></div></div></main>
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:20px 16px 40px}
@@ -121,7 +128,7 @@ main{padding:20px 0 8px}main h2{font-size:26px;margin:4px 0 12px}
 <section class="wrap two">
  <div><div class="fh"><h2>최근 기록</h2><button class="b chip" id="f_all" type="button" hidden>전체 보기</button></div><ul class="fd" id="feed"></ul></div>
  <div><h2>규칙</h2><ol class="rl">
-  <li><div><b>승패로만 점수</b><small>점수 = 승 − 패. 높은 순서대로 순위.</small></div></li>
+  <li><div><b>승패로만 점수</b><small>점수 = 승 − 패. 높은 순서대로 순위. 승패는 전적 사이트 기록을 관리자가 반영해요(직접 수정 불가).</small></div></li>
   <li><div><b>방학 전까지 최소 40판</b><small>닷지·승급 보너스는 판수에 안 들어가요. 실제로 한 판만 셉니다.</small></div></li>
   <li><div><b>자기 계정으로만</b><small>부계정, 대리 금지.</small></div></li>
   <li><div><b>듀오 가능</b></div></li>
@@ -144,6 +151,12 @@ main{padding:20px 0 8px}main h2{font-size:26px;margin:4px 0 12px}
  <form class="mb" id="m_tier" hidden><h2>티어 변경</h2><p id="mt_who"></p>
   <label for="mt_sel">바뀐 티어</label><select id="mt_sel"></select>
   <div class="ma"><button class="b" type="button" data-close>닫기</button><button class="b pri" type="submit">기록</button></div></form>
+ <form class="mb" id="m_dodge" hidden><h2>닷지 기록</h2><p id="md_who"></p>
+  <label for="md_ts">닷지한 시각</label><input id="md_ts" type="datetime-local">
+  <p style="font-size:14px;margin-top:6px">연속 닷지 판정은 실제 게임 시각과 비교해서 계산돼요.</p>
+  <div class="ma"><button class="b" type="button" data-close>닫기</button><button class="b pri" type="submit">기록</button></div></form>
+ <form class="mb" id="m_del" hidden><h2>기록 지우기</h2><p id="mx_txt"></p>
+  <div class="ma"><button class="b" type="button" data-close>닫기</button><button class="b pri" type="submit">지우기</button></div></form>
  <form class="mb" id="m_set" hidden><h2>설정</h2><p>시작 티어를 바꾸면 승급 보너스가 다시 계산돼요.</p>
   <label for="e_name">내기 이름</label><input id="e_name" maxlength="20">
   <label for="e_end">마감일</label><input id="e_end" type="date">
@@ -161,6 +174,7 @@ main{padding:20px 0 8px}main h2{font-size:26px;margin:4px 0 12px}
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import{getFirestore,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,addDoc,onSnapshot,writeBatch,getDocs}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import FB from'./firebase-config.js';
 {
 const T=['아이언','브론즈','실버','골드','플래티넘','에메랄드','다이아몬드','마스터','그랜드마스터','챌린저'],
@@ -173,9 +187,10 @@ tOpt=v=>'<option value="-1">언랭</option>'+T.map((t,i)=>`<option value="${i}"$
 dtm=(o,c=10)=>o<c/2?0:1,cnt=x=>+$(x+'_cnt').value||10,
 ld=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}},
 sv=v=>{try{v?localStorage.setItem(SK,JSON.stringify(v)):localStorage.removeItem(SK)}catch{}};
-let db=null,key=null,code='',cfg=null,pls={},evs=[],flt=null,cur=null,undo=null,tt=0,uns=[],pend=null;
+let db=null,key=null,code='',cfg=null,pls={},evs=[],gms={},flt=null,cur=null,undo=null,tt=0,uns=[],pend=null,auth=null,usr=null,adm=false,delId=null;
 const tms=()=>{const a=Array.isArray(cfg?.teams)?cfg.teams:DT;return[0,1,2,3].map(i=>String(a[i]??'').trim())},
-B=(k=key)=>doc(db,'bets',k),PL=(k=key)=>collection(db,'bets',k,'pl'),EV=(k=key)=>collection(db,'bets',k,'ev');
+B=(k=key)=>doc(db,'bets',k),PL=(k=key)=>collection(db,'bets',k,'pl'),EV=(k=key)=>collection(db,'bets',k,'ev'),GM=(k=key)=>collection(db,'bets',k,'gm'),
+fmt=t=>{const d=new Date(t||0);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 
 for(const x of['s','e']){
  $(x+'teams').innerHTML=[0,1,2,3].map(j=>`<input id="${x}_tm${j}" maxlength="10" placeholder="${j+1}팀 이름" aria-label="${j+1}번째 팀 이름" value="${esc(DT[j])}">`).join('');
@@ -200,25 +215,28 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('초대 
 async function run(ops){for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);for(const[o,r,d]of ops.slice(i,i+400))o==='s'?b.set(r,d):b.delete(r);await b.commit()}}
 
 function gm(m){$('gate').hidden=!m;$('app').hidden=!!m;for(const k of['load','home','join','new','done'])$('g_'+k).hidden=k!==m}
-function toast(m,u){clearTimeout(tt);$('t_msg').textContent=m;undo=u||null;$('t_un').hidden=!u;$('tst').hidden=false;tt=setTimeout(()=>$('tst').hidden=true,u?6000:3500)}
-function fail(e){toast(e?.code==='permission-denied'?'저장 권한이 없어요. Firebase 보안 규칙을 확인해 주세요.':e?.code==='resource-exhausted'?'오늘 Firebase 무료 사용량을 다 썼어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')}
+function toast(m,u){clearTimeout(tt);$('t_msg').textContent=m;undo=u||null;$('t_un').hidden=!u;$('tst').hidden=false;tt=setTimeout(()=>$('tst').hidden=true,u?10000:3500)}
+function fail(e){toast(e?.code==='permission-denied'?'기록은 관리자만 바꿀 수 있어요.':e?.code==='resource-exhausted'?'오늘 Firebase 무료 사용량을 다 썼어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')}
 
-function close_(){uns.forEach(f=>f());uns=[];key=null;cfg=null;pls={};evs=[];flt=null}
+function close_(){uns.forEach(f=>f());uns=[];key=null;cfg=null;pls={};evs=[];gms={};flt=null}
 function leave(msg){close_();sv(null);gm('home');$('h_er').textContent=msg||''}
 function open_(k,c){close_();key=k;code=c;sv({k,c});gm('load');$('g_msg').textContent='불러오는 중…';
  const er=e=>{if(key===k)leave(e?.code==='permission-denied'?'Firebase 보안 규칙 때문에 읽을 수 없어요. README대로 규칙을 넣었는지 확인해 주세요.':'불러오지 못했어요. 다시 시도해 주세요.')};
  uns.push(onSnapshot(B(k),s=>{if(key!==k)return;if(!s.exists()){if(!s.metadata.fromCache)leave('이 내기를 찾을 수 없어요. 비밀번호가 바뀌었을 수 있으니 다시 참가해 주세요.');return}
   cfg=s.data();if($('app').hidden){gm(null);history.replaceState(null,'',location.pathname)}render()},er));
  uns.push(onSnapshot(PL(k),s=>{if(key!==k)return;const o={};s.docs.forEach(d=>o[d.id]=d.data());pls=o;render()},er));
- uns.push(onSnapshot(EV(k),s=>{if(key!==k)return;evs=s.docs.map(d=>({...d.data(),id:d.id}));render()},er))}
+ uns.push(onSnapshot(EV(k),s=>{if(key!==k)return;evs=s.docs.map(d=>({...d.data(),id:d.id}));render()},er));
+ uns.push(onSnapshot(GM(k),s=>{if(key!==k)return;const o={};s.docs.forEach(d=>o[d.id]=d.data());gms=o;render()},er))}
 
 function calc(){
  const st={};
- for(const id in pls){const p=pls[id],t=Number(p.t0??-1);st[id]={id,n:String(p.n??''),o:+p.o||0,tm:Number(p.tm??dtm(+p.o||0)),w:0,l:0,g:0,sk:0,pen:0,bon:0,cur:t,mx:t}}
- const ev=evs.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+ for(const id in pls){const p=pls[id],t=Number(p.t0??-1);st[id]={id,rid:String(p.rid??''),n:String(p.n??''),o:+p.o||0,tm:Number(p.tm??dtm(+p.o||0)),w:0,l:0,g:0,sk:0,pen:0,bon:0,cur:t,mx:t}}
+ const au=!!cfg?.auto,ev=evs.filter(e=>!au||(e.k!=='w'&&e.k!=='l'));
+ if(au)for(const id in gms)for(const[t,w]of(Array.isArray(gms[id]?.g)?gms[id].g:[]))ev.push({p:id,k:w?'w':'l',ts:+t,auto:1,id:'g'});
+ ev.sort((a,b)=>(a.ts||0)-(b.ts||0));
  for(const e of ev){const s=st[e.p];e.f='';if(!s)continue;
-  if(e.k==='w'){s.w++;s.g++;s.sk=0;e.f='승리'}
-  else if(e.k==='l'){s.l++;s.g++;s.sk=0;e.f='패배'}
+  if(e.k==='w'){s.w++;s.g++;s.sk=0;e.f=e.auto?'솔랭 승리':'승리'}
+  else if(e.k==='l'){s.l++;s.g++;s.sk=0;e.f=e.auto?'솔랭 패배':'패배'}
   else if(e.k==='d'){const k=++s.sk;if(k===2){s.pen+=2;e.f='닷지 2연속 → 2패 처리'}else if(k>2){s.pen++;e.f=`닷지 ${k}연속 → 1패 추가 (총 ${k}패)`}else e.f='닷지 1회 (아직 패널티 없음)'}
   else if(e.k==='t'){const v=Number(e.v),fr=s.cur;let b=0;s.cur=v;if(s.mx<0)s.mx=v;else if(v>s.mx){b=3*(v-s.mx);s.mx=v}s.bon+=b;e.f=`티어 ${tn(fr)} → ${tn(v)}`+(b?` · ${b}승 처리`:'')}}
  for(const id in st){const s=st[id];s.sc=s.w+s.bon-s.l-s.pen}
@@ -240,31 +258,35 @@ function render(){
  $('board').innerHTML=a.length?a.map(s=>{const left=MIN-s.g,pace=dd>0&&left>0?` · 하루 ${(left/dd).toFixed(1)}판`:'';
   return`<div class="row${s.r===1&&s.sc>0?' top':''}${left<=0?' done':''}" data-p="${esc(s.id)}">
   <div class="rk">${s.r}</div>
-  <div class="nm"><button class="pn" type="button" data-f="${esc(s.id)}">${esc(s.n)}</button><span class="tt" style="--c:${tci(s.tm)}">${esc(tnm(s.tm))}</span><span class="tb" style="--c:${tc(s.cur)}">${tn(s.cur)}</span></div>
+  <div class="nm"><button class="pn" type="button" data-f="${esc(s.id)}">${esc(s.n)}</button><span class="tt" style="--c:${tci(s.tm)}">${esc(tnm(s.tm))}</span><span class="tb" style="--c:${tc(s.cur)}">${tn(s.cur)}</span>${s.rid?`<span class="rid">${esc(s.rid)}</span>`:''}</div>
   <div class="sc ${s.sc>0?'pos':s.sc<0?'neg':''}">${s.sc>0?'+':''}${s.sc}</div>
   <div class="wl"><span class="w">${s.w}승</span>${s.bon?`<small>+${s.bon}보너스</small>`:''} · <span class="l">${s.l}패</span>${s.pen?`<small>+${s.pen}닷지</small>`:''}${s.sk?`<em>닷지 ${s.sk}연속 중</em>`:''}</div>
   <div class="pg"><div class="bar"><i style="width:${Math.min(100,s.g/MIN*100)}%"></i></div><span>${s.g}/${MIN}판${left>0?` · ${left}판 남음${pace}`:' · 최소 판수 달성'}</span></div>
-  <div class="bt"><button class="b w" type="button" data-k="w">승</button><button class="b l" type="button" data-k="l">패</button><button class="b" type="button" data-k="d">닷지</button><button class="b" type="button" data-k="t">티어</button></div></div>`}).join(''):'<div class="emp">불러오는 중…</div>';
+  ${adm?`<div class="bt">${cfg.auto?'':'<button class="b w" type="button" data-k="w">승</button><button class="b l" type="button" data-k="l">패</button>'}<button class="b" type="button" data-k="d">닷지</button><button class="b" type="button" data-k="t">티어</button><button class="b u" type="button" data-k="u" title="마지막 수동 기록 지우기">취소</button></div>`:''}</div>`}).join(''):'<div class="emp">불러오는 중…</div>';
  const fe=ev.filter(e=>!flt||e.p===flt).reverse().slice(0,20);
- $('feed').innerHTML=fe.length?fe.map(e=>{const d=new Date(e.ts||0);return`<li><time>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</time><span><b>${esc(st[e.p]?.n??'?')}</b><span class="k-${esc(e.k)}">${esc(e.f)}</span></span><button class="b x" type="button" data-x="${esc(e.id)}">취소</button></li>`}).join(''):`<li><span></span><span style="color:var(--mu)">${flt?'이 사람의 기록이 아직 없어요.':'아직 기록이 없어요. 판이 끝나면 승·패 버튼을 눌러 주세요.'}</span><span></span></li>`;
+ $('feed').innerHTML=fe.length?fe.map(e=>`<li><time>${fmt(e.ts)}</time><span><b>${esc(st[e.p]?.n??'?')}</b><span class="k-${esc(e.k)}">${esc(e.f)}</span></span>${adm&&!e.auto?`<button class="b x" type="button" data-x="${esc(e.id)}">취소</button>`:'<span></span>'}</li>`).join(''):`<li><span></span><span style="color:var(--mu)">${flt?'이 사람의 기록이 아직 없어요.':'아직 기록이 없어요.'}</span><span></span></li>`;
  $('f_all').hidden=!flt;
- const nm=String(cfg.name||'').trim()||'솔랭내기 점수판';$('h_name').textContent=nm;document.title=nm;$('h_code').textContent=code;
+ const nm=String(cfg.name||'').trim()||'솔랭내기 점수판';$('h_name').textContent=nm;document.title=nm;$('h_code').textContent=code;$('h_upd').textContent=cfg.upd?` · 전적 갱신 ${fmt(cfg.upd)}`:'';
  $('h_dd').textContent=dd==null?'–':dd>0?'D-'+dd:dd===0?'D-DAY':'마감';
  $('h_end').textContent=cfg.end?`마감 ${cfg.end}`:'마감일 미정';
  $('h_g').textContent=a.reduce((t,s)=>t+s.g,0);
  const tp=tl.filter(t=>t.r===1);$('h_top').textContent=tp.length&&anyEv?tp.map(t=>t.n).join(', '):'–'}
 
-async function add(p,k,v){if(!key)return;const d={p,k,ts:Date.now()};if(k==='t')d.v=v;
+async function add(p,k,v,ts){if(!key)return;const d={p,k,ts:ts||Date.now()};if(k==='t')d.v=v;
  try{const r=await addDoc(EV(),d),n=pls[p]?.n??'';toast(`${n} · ${{w:'승',l:'패',d:'닷지',t:'티어 '+tn(v)}[k]} 기록됨`,()=>deleteDoc(r).catch(fail))}catch(e){fail(e)}}
-function modal(id){$('mdl').hidden=!id;$('m_tier').hidden=id!=='m_tier';$('m_set').hidden=id!=='m_set'}
+function modal(id){$('mdl').hidden=!id;for(const m of['m_tier','m_set','m_dodge','m_del'])$(m).hidden=id!==m}
+function askDel(e){if(!e)return;delId=e.id;$('mx_txt').textContent=`${pls[e.p]?.n??'?'} · ${e.f} (${fmt(e.ts)}) 기록을 지울까요?`;modal('m_del')}
+const lv=d=>{const z=new Date(d-new Date(d).getTimezoneOffset()*6e4);return z.toISOString().slice(0,16)};
 
 $('board').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){flt=f.dataset.f;render();$('feed').scrollIntoView({behavior:'smooth',block:'start'});return}
  const b=e.target.closest('[data-k]');if(!b)return;const p=b.closest('.row').dataset.p,k=b.dataset.k;
- if(k==='t'){cur=p;const{st}=calc();$('mt_who').textContent=`${pls[p]?.n??''} · 지금 ${tn(st[p]?.cur)}`;$('mt_sel').value=String(Math.min(9,(st[p]?.cur??-1)+1));modal('m_tier');$('mt_sel').focus()}else add(p,k)});
+ if(k==='t'){cur=p;const{st}=calc();$('mt_who').textContent=`${pls[p]?.n??''} · 지금 ${tn(st[p]?.cur)}`;$('mt_sel').value=String(Math.min(9,(st[p]?.cur??-1)+1));modal('m_tier');$('mt_sel').focus()}
+ else if(k==='d'){cur=p;$('md_who').textContent=pls[p]?.n??'';$('md_ts').value=lv(Date.now());modal('m_dodge')}
+ else if(k==='u'){const{ev}=calc(),l=ev.filter(e=>e.p===p&&!e.auto).pop();l?askDel(l):toast('지울 수동 기록이 없어요.')}else add(p,k)});
+$('m_dodge').addEventListener('submit',e=>{e.preventDefault();const t=new Date($('md_ts').value).getTime();modal(null);add(cur,'d',null,isNaN(t)?0:t)});
+$('m_del').addEventListener('submit',e=>{e.preventDefault();const id=delId;modal(null);if(id&&key)deleteDoc(doc(db,'bets',key,'ev',id)).then(()=>toast('기록을 지웠어요.'),fail)});
 $('m_tier').addEventListener('submit',e=>{e.preventDefault();const v=+$('mt_sel').value,{st}=calc();if(v===st[cur]?.cur){toast('지금 티어와 같아요.');return}modal(null);add(cur,'t',v)});
-$('feed').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||!key)return;
- if(!b.classList.contains('c')){b.classList.add('c');b.textContent='정말 취소?';setTimeout(()=>{b.classList.remove('c');b.textContent='취소'},3000);return}
- deleteDoc(doc(db,'bets',key,'ev',b.dataset.x)).then(()=>toast('기록을 지웠어요.'),fail)});
+$('feed').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||!key)return;const{ev}=calc();askDel(ev.find(v=>v.id===b.dataset.x))});
 $('f_all').onclick=()=>{flt=null;render()};
 $('t_un').onclick=()=>{const u=undo;undo=null;$('tst').hidden=true;u&&u()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modal(null));
@@ -273,7 +295,7 @@ $('mdl').addEventListener('click',e=>{if(e.target.id==='mdl')modal(null)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mdl').hidden)modal(null)});
 $('o_out').onclick=()=>leave('');
 $('o_inv').onclick=()=>copy(inv());
-$('go_new').onclick=()=>{$('s_er').textContent='';gm('new');$('n_name').focus()};
+$('go_new').onclick=()=>{if(!adm){$('h_er').textContent='새 내기는 관리자만 만들 수 있어요. 관리자 로그인을 먼저 해 주세요.';return}$('s_er').textContent='';gm('new');$('n_name').focus()};
 $('go_join').onclick=()=>{$('j_er').textContent='';gm('join');$(($('j_code').value?'j_pw':'j_code')).focus()};
 $('o_set').onclick=()=>{$('e_name').value=cfg?.name??'';tms().forEach((n,j)=>$('e_tm'+j).value=n);fillT('e');
  const c0=+cfg?.n||Object.keys(pls).length||10;$('e_cnt').value=String(c0);
@@ -304,23 +326,35 @@ $('m_set').addEventListener('submit',async e=>{e.preventDefault();if(!key)return
  const ns=rdP('e');if(typeof ns==='string'){er.textContent=ns;return}
  const teams=rdT('e');if(typeof teams==='string'){er.textContent=teams;return}
  const pw=$('e_pw').value;if(pw&&pw.length<4){er.textContent='비밀번호는 4자 이상으로 해 주세요.';return}
- const c=ns.length,rm=Object.keys(pls).filter(id=>+id.slice(1)>=c),busy=rm.filter(id=>evs.some(v=>v.p===id));
+ const c=ns.length,rm=Object.keys(pls).filter(id=>+id.slice(1)>=c),busy=rm.filter(id=>evs.some(v=>v.p===id)||(gms[id]?.g||[]).length);
  if(busy.length){er.textContent=`기록이 있는 참가자(${busy.map(id=>pls[id]?.n??id).join(', ')})는 뺄 수 없어요.`;return}
  er.textContent='저장 중…';$('e_go').disabled=true;const k=key;
- try{for(let i=0;i<c;i++){const id='p'+i,p=pls[id],t0=+$('e_t'+i).value,tm=+$('e_g'+i).value;if(!p||p.n!==ns[i]||Number(p.t0)!==t0||Number(p.tm??dtm(i))!==tm)await setDoc(doc(db,'bets',k,'pl',id),{n:ns[i],t0,o:i,tm})}
-  for(const id of rm)await deleteDoc(doc(db,'bets',k,'pl',id));
+ try{for(let i=0;i<c;i++){const id='p'+i,p=pls[id],t0=+$('e_t'+i).value,tm=+$('e_g'+i).value;if(!p||p.n!==ns[i]||Number(p.t0)!==t0||Number(p.tm??dtm(i))!==tm)await setDoc(doc(db,'bets',k,'pl',id),{n:ns[i],t0,o:i,tm},{merge:true})}
+  for(const id of rm){await deleteDoc(doc(db,'bets',k,'pl',id));await deleteDoc(doc(db,'bets',k,'gm',id))}
   const u={n:c,name:$('e_name').value.trim(),end:$('e_end').value||'',teams};
-  if(pw){const nk=await kh(code,pw);if(nk!==k){const[ps,es]=await Promise.all([getDocs(PL(k)),getDocs(EV(k))]),ops=[];
-    ps.forEach(d=>ops.push(['s',doc(db,'bets',nk,'pl',d.id),d.data()]));es.forEach(d=>ops.push(['s',doc(db,'bets',nk,'ev',d.id),d.data()]));
+  if(pw){const nk=await kh(code,pw);if(nk!==k){const[ps,es,gs]=await Promise.all([getDocs(PL(k)),getDocs(EV(k)),getDocs(GM(k))]),ops=[];
+    ps.forEach(d=>ops.push(['s',doc(db,'bets',nk,'pl',d.id),d.data()]));es.forEach(d=>ops.push(['s',doc(db,'bets',nk,'ev',d.id),d.data()]));gs.forEach(d=>ops.push(['s',doc(db,'bets',nk,'gm',d.id),d.data()]));
     ops.push(['s',B(nk),{...cfg,...u}]);await run(ops);open_(nk,code);
-    const del=[];ps.forEach(d=>del.push(['d',d.ref]));es.forEach(d=>del.push(['d',d.ref]));del.push(['d',B(k)]);await run(del)}}
+    const del=[];ps.forEach(d=>del.push(['d',d.ref]));es.forEach(d=>del.push(['d',d.ref]));gs.forEach(d=>del.push(['d',d.ref]));del.push(['d',B(k)]);await run(del)}}
   else if(c!==+cfg?.n||u.name!==(cfg?.name??'')||u.end!==(cfg?.end??'')||teams.join('|')!==tms().join('|'))await updateDoc(B(k),u);
   er.textContent='';modal(null);toast(pw?'비밀번호를 바꿨어요. 친구들에게 새 비밀번호를 알려 주세요.':'설정을 저장했어요.')}
  catch(x){er.textContent='';modal(null);fail(x)}
  $('e_go').disabled=false});
 
 if(!FB?.apiKey||!FB?.projectId){$('g_msg').textContent='firebase-config.js에 Firebase 설정값을 먼저 넣어 주세요. README에 방법이 있어요.'}
-else{db=getFirestore(initializeApp(FB));
+else{const app=initializeApp(FB);db=getFirestore(app);auth=getAuth(app);
+ const lg=()=>{if(usr){signOut(auth);return}signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>toast(e?.code==='auth/unauthorized-domain'?'Firebase에 이 사이트 주소가 등록되지 않았어요.':'로그인하지 못했어요.'))};
+ $('o_adm').onclick=lg;$('go_adm').onclick=lg;
+ const ap=()=>{document.body.classList.toggle('adm',adm);const t=usr?(adm?'관리자 로그아웃':'로그아웃 (관리자 아님)'):'관리자 로그인';$('o_adm').textContent=t;$('go_adm').textContent=t;if(!adm&&!$('mdl').hidden)modal(null);render()};
+ onAuthStateChanged(auth,async u=>{usr=u;adm=false;if(u)try{adm=(await getDoc(doc(db,'admins',u.uid))).exists()}catch{}ap();if(u&&!adm)toast('이 계정은 관리자가 아니에요. 보기만 할 수 있어요.')});
+ $('a_go').onclick=async()=>{const er=$('a_er');if(!adm||!key)return;let J;try{J=JSON.parse($('a_js').value)}catch{er.textContent='JSON 형식이 아니에요.';return}
+  const ids=Object.keys(J||{}),bad=ids.filter(id=>!pls[id]);if(!ids.length||bad.length){er.textContent=bad.length?`없는 참가자: ${bad.join(', ')}`:'내용이 비었어요.';return}
+  er.textContent='반영 중…';const now=Date.now(),ops=[],{st}=calc(),tiers=[];
+  try{for(const id of ids){const x=J[id]||{},p=pls[id],base=+(x.base??p.base??0),g=(Array.isArray(x.g)?x.g:[]).map(([t,w])=>[+t,w?1:0]).filter(([t])=>t>base).sort((a,b)=>a[0]-b[0]);
+    const pu={};if(x.rid!=null)pu.rid=String(x.rid);if(x.base!=null)pu.base=base;if(Object.keys(pu).length)ops.push(['s',doc(db,'bets',key,'pl',id),{...p,...pu}]);
+    ops.push(['s',doc(db,'bets',key,'gm',id),{g,upd:now}]);if(x.tier!=null&&+x.tier!==st[id]?.cur)tiers.push([id,+x.tier])}
+   ops.push(['s',B(),{...cfg,auto:true,upd:now}]);await run(ops);for(const[id,v]of tiers)await addDoc(EV(),{p:id,k:'t',v,ts:now});
+   er.textContent=`${ids.length}명 반영 완료 (${fmt(now)})`;toast('전적을 반영했어요.')}catch(e){er.textContent='';fail(e)}};
  const h=decodeURIComponent(location.hash.slice(1)).trim().toUpperCase(),s=ld();
  if(/^[A-Z0-9]{6}$/.test(h)&&s?.c!==h){$('j_code').value=h;gm('join');$('j_pw').focus()}
  else if(s?.k&&s?.c)open_(s.k,s.c);else gm('home')}
