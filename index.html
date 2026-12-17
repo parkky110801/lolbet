@@ -50,7 +50,8 @@ input,select{min-height:44px;padding:0 12px;border:1px solid var(--ln);border-ra
   <label for="s_pw2">비밀번호 확인</label><input id="s_pw2" type="password" autocomplete="new-password">
   <label for="s_end">마감일 (방학 시작 전날)</label><input id="s_end" type="date">
   <label>팀 이름 (2~4팀, 비워 두면 안 씀)</label><div class="tg" id="steams"></div>
-  <label>참가자 10명 · 현재 티어 · 팀</label><div id="srows"></div>
+  <label for="s_cnt">참가자 수</label><select id="s_cnt"></select>
+  <label>참가자 · 현재 티어 · 팀</label><div id="srows"></div>
   <div class="er" id="s_er"></div><button class="b pri" type="submit" id="s_go">내기 만들기</button></form>
  <div id="g_done" hidden><h1>내기를 만들었어요</h1><p>친구들에게 참가 코드와 비밀번호를 알려 주세요. 초대 링크에는 코드만 들어가고 비밀번호는 안 들어가요.</p>
   <div class="code" id="d_code"></div>
@@ -147,6 +148,7 @@ main{padding:20px 0 8px}main h2{font-size:26px;margin:4px 0 12px}
   <label for="e_name">내기 이름</label><input id="e_name" maxlength="20">
   <label for="e_end">마감일</label><input id="e_end" type="date">
   <label>팀 이름 (2~4팀, 비워 두면 안 씀)</label><div class="tg" id="eteams"></div>
+  <label for="e_cnt">참가자 수</label><select id="e_cnt"></select>
   <label>참가자 · 시작 티어 · 팀</label><div id="erows"></div>
   <label for="e_pw">새 비밀번호 (바꿀 때만)</label><input id="e_pw" type="password" autocomplete="new-password">
   <p style="font-size:14px;margin-top:6px">비밀번호를 바꾸면 다른 사람들은 새 비밀번호로 다시 참가해야 해요.</p>
@@ -164,11 +166,11 @@ import FB from'./firebase-config.js';
 const T=['아이언','브론즈','실버','골드','플래티넘','에메랄드','다이아몬드','마스터','그랜드마스터','챌린저'],
 TC=['#6f625a','#9a5f3a','#7f93a0','#c99a2e','#2f9f98','#1fa564','#4f78d8','#9a4fd0','#c8403a','#d9a92e'],
 TMC=['#2f7fe0','#e0473a','#1fa56a','#c9952a'],DT=['블루팀','레드팀','',''],
-N=10,MIN=40,SK='lolbet_s',$=i=>document.getElementById(i),
+N=20,MIN=40,SK='lolbet_s',$=i=>document.getElementById(i),
 esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
 tn=i=>T[+i]??'언랭',tc=i=>TC[+i]??'#6d7f7d',
 tOpt=v=>'<option value="-1">언랭</option>'+T.map((t,i)=>`<option value="${i}"${i===v?' selected':''}>${t}</option>`).join(''),
-dtm=o=>o<N/2?0:1,
+dtm=(o,c=10)=>o<c/2?0:1,cnt=x=>+$(x+'_cnt').value||10,
 ld=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}},
 sv=v=>{try{v?localStorage.setItem(SK,JSON.stringify(v)):localStorage.removeItem(SK)}catch{}};
 let db=null,key=null,code='',cfg=null,pls={},evs=[],flt=null,cur=null,undo=null,tt=0,uns=[],pend=null;
@@ -177,14 +179,18 @@ B=(k=key)=>doc(db,'bets',k),PL=(k=key)=>collection(db,'bets',k,'pl'),EV=(k=key)=
 
 for(const x of['s','e']){
  $(x+'teams').innerHTML=[0,1,2,3].map(j=>`<input id="${x}_tm${j}" maxlength="10" placeholder="${j+1}팀 이름" aria-label="${j+1}번째 팀 이름" value="${esc(DT[j])}">`).join('');
- $(x+'rows').innerHTML=Array.from({length:N},(_,i)=>`<div class="pr"><input id="${x}_n${i}" maxlength="12" placeholder="${i+1}번 이름" aria-label="${i+1}번 이름"><select id="${x}_t${i}" aria-label="${i+1}번 티어">${tOpt(-1)}</select><select id="${x}_g${i}" aria-label="${i+1}번 팀"></select></div>`).join('');
+ $(x+'rows').innerHTML=Array.from({length:N},(_,i)=>`<div class="pr" id="${x}_r${i}"><input id="${x}_n${i}" maxlength="12" placeholder="${i+1}번 이름" aria-label="${i+1}번 이름"><select id="${x}_t${i}" aria-label="${i+1}번 티어">${tOpt(-1)}</select><select id="${x}_g${i}" aria-label="${i+1}번 팀"></select></div>`).join('');
+ $(x+'_cnt').innerHTML=Array.from({length:N-1},(_,i)=>`<option value="${i+2}">${i+2}명</option>`).join('');$(x+'_cnt').value='10';
  $(x+'teams').addEventListener('input',()=>fillT(x))}
+function shR(x){const c=cnt(x);for(let i=0;i<N;i++)$(x+'_r'+i).hidden=i>=c}
+$('s_cnt').addEventListener('change',()=>{const c=cnt('s');for(let i=0;i<N;i++)$('s_g'+i).value=String(dtm(i,c));shR('s')});
+$('e_cnt').addEventListener('change',()=>shR('e'));
 function fillT(x){const nm=[0,1,2,3].map(j=>$(x+'_tm'+j).value.trim());
  for(let i=0;i<N;i++){const s=$(x+'_g'+i),v=s.value;s.innerHTML=nm.map((n,j)=>n?`<option value="${j}">${esc(n)}</option>`:'').join('');if([...s.options].some(o=>o.value===v))s.value=v}}
-fillT('s');for(let i=0;i<N;i++)$('s_g'+i).value=String(dtm(i));
+fillT('s');for(let i=0;i<N;i++)$('s_g'+i).value=String(dtm(i));shR('s');
 $('mt_sel').innerHTML=tOpt(-1);
 function rdT(x){const t=[0,1,2,3].map(j=>$(x+'_tm'+j).value.trim()),a=t.filter(Boolean);return a.length<2?'팀은 2개 이상 있어야 해요.':new Set(a).size<a.length?'팀 이름이 겹쳐요.':t}
-function rdP(x){const ns=Array.from({length:N},(_,i)=>$(x+'_n'+i).value.trim()||`플레이어${i+1}`);return new Set(ns).size<N?'이름이 겹쳐요.':ns}
+function rdP(x){const c=cnt(x),ns=Array.from({length:c},(_,i)=>$(x+'_n'+i).value.trim()||`플레이어${i+1}`);return new Set(ns).size<c?'이름이 겹쳐요.':ns}
 
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const kh=(c,p)=>sha(`lolbet|${c}|${p}`),
@@ -270,7 +276,8 @@ $('o_inv').onclick=()=>copy(inv());
 $('go_new').onclick=()=>{$('s_er').textContent='';gm('new');$('n_name').focus()};
 $('go_join').onclick=()=>{$('j_er').textContent='';gm('join');$(($('j_code').value?'j_pw':'j_code')).focus()};
 $('o_set').onclick=()=>{$('e_name').value=cfg?.name??'';tms().forEach((n,j)=>$('e_tm'+j).value=n);fillT('e');
- for(let i=0;i<N;i++){const p=pls['p'+i];$('e_n'+i).value=p?.n??'';$('e_t'+i).value=String(p?.t0??-1);$('e_g'+i).value=String(p?.tm??dtm(i))}
+ const c0=+cfg?.n||Object.keys(pls).length||10;$('e_cnt').value=String(c0);
+ for(let i=0;i<N;i++){const p=pls['p'+i];$('e_n'+i).value=p?.n??'';$('e_t'+i).value=String(p?.t0??-1);$('e_g'+i).value=String(p?.tm??dtm(i,c0))}shR('e');
  $('e_end').value=cfg?.end??'';$('e_pw').value='';$('e_er').textContent='';modal('m_set')};
 
 $('g_join').addEventListener('submit',async e=>{e.preventDefault();const c=$('j_code').value.trim().toUpperCase(),pw=$('j_pw').value,er=$('j_er');
@@ -286,8 +293,8 @@ $('g_new').addEventListener('submit',async e=>{e.preventDefault();const pw=$('s_
  const ns=rdP('s');if(typeof ns==='string'){er.textContent=ns;return}
  er.textContent='만드는 중…';$('s_go').disabled=true;
  try{let c,k;for(let i=0;i<5;i++){c=gen();k=await kh(c,pw);if(!(await getDoc(B(k))).exists())break}
-  const ops=Array.from({length:N},(_,i)=>['s',doc(db,'bets',k,'pl','p'+i),{n:ns[i],t0:+$('s_t'+i).value,o:i,tm:+$('s_g'+i).value}]);
-  ops.push(['s',B(k),{name:$('n_name').value.trim(),end:$('s_end').value||'',teams,ts:Date.now()}]);
+  const ops=Array.from({length:ns.length},(_,i)=>['s',doc(db,'bets',k,'pl','p'+i),{n:ns[i],t0:+$('s_t'+i).value,o:i,tm:+$('s_g'+i).value}]);
+  ops.push(['s',B(k),{n:ns.length,name:$('n_name').value.trim(),end:$('s_end').value||'',teams,ts:Date.now()}]);
   await run(ops);er.textContent='';$('s_pw').value=$('s_pw2').value='';pend={k,c};code=c;$('d_code').textContent=c;gm('done')}
  catch(x){er.textContent=x?.code==='permission-denied'?'Firebase 보안 규칙 때문에 저장할 수 없어요. README대로 규칙을 넣었는지 확인해 주세요.':'만들지 못했어요. 다시 시도해 주세요.'}
  $('s_go').disabled=false});
@@ -297,14 +304,17 @@ $('m_set').addEventListener('submit',async e=>{e.preventDefault();if(!key)return
  const ns=rdP('e');if(typeof ns==='string'){er.textContent=ns;return}
  const teams=rdT('e');if(typeof teams==='string'){er.textContent=teams;return}
  const pw=$('e_pw').value;if(pw&&pw.length<4){er.textContent='비밀번호는 4자 이상으로 해 주세요.';return}
+ const c=ns.length,rm=Object.keys(pls).filter(id=>+id.slice(1)>=c),busy=rm.filter(id=>evs.some(v=>v.p===id));
+ if(busy.length){er.textContent=`기록이 있는 참가자(${busy.map(id=>pls[id]?.n??id).join(', ')})는 뺄 수 없어요.`;return}
  er.textContent='저장 중…';$('e_go').disabled=true;const k=key;
- try{for(let i=0;i<N;i++){const id='p'+i,p=pls[id],t0=+$('e_t'+i).value,tm=+$('e_g'+i).value;if(!p||p.n!==ns[i]||Number(p.t0)!==t0||Number(p.tm??dtm(i))!==tm)await setDoc(doc(db,'bets',k,'pl',id),{n:ns[i],t0,o:i,tm})}
-  const u={name:$('e_name').value.trim(),end:$('e_end').value||'',teams};
+ try{for(let i=0;i<c;i++){const id='p'+i,p=pls[id],t0=+$('e_t'+i).value,tm=+$('e_g'+i).value;if(!p||p.n!==ns[i]||Number(p.t0)!==t0||Number(p.tm??dtm(i))!==tm)await setDoc(doc(db,'bets',k,'pl',id),{n:ns[i],t0,o:i,tm})}
+  for(const id of rm)await deleteDoc(doc(db,'bets',k,'pl',id));
+  const u={n:c,name:$('e_name').value.trim(),end:$('e_end').value||'',teams};
   if(pw){const nk=await kh(code,pw);if(nk!==k){const[ps,es]=await Promise.all([getDocs(PL(k)),getDocs(EV(k))]),ops=[];
     ps.forEach(d=>ops.push(['s',doc(db,'bets',nk,'pl',d.id),d.data()]));es.forEach(d=>ops.push(['s',doc(db,'bets',nk,'ev',d.id),d.data()]));
     ops.push(['s',B(nk),{...cfg,...u}]);await run(ops);open_(nk,code);
     const del=[];ps.forEach(d=>del.push(['d',d.ref]));es.forEach(d=>del.push(['d',d.ref]));del.push(['d',B(k)]);await run(del)}}
-  else if(u.name!==(cfg?.name??'')||u.end!==(cfg?.end??'')||teams.join('|')!==tms().join('|'))await updateDoc(B(k),u);
+  else if(c!==+cfg?.n||u.name!==(cfg?.name??'')||u.end!==(cfg?.end??'')||teams.join('|')!==tms().join('|'))await updateDoc(B(k),u);
   er.textContent='';modal(null);toast(pw?'비밀번호를 바꿨어요. 친구들에게 새 비밀번호를 알려 주세요.':'설정을 저장했어요.')}
  catch(x){er.textContent='';modal(null);fail(x)}
  $('e_go').disabled=false});
