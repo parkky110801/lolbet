@@ -106,7 +106,7 @@ textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px
 </style>
 <main class="wrap"><h2>팀 순위</h2><div class="tms" id="teams"></div><h2>개인 기록</h2><div class="bd" id="board"><div class="emp">불러오는 중…</div></div>
 <div class="ap ao" id="adm"><h2>관리자 · 전적 반영</h2><p>전적 사이트에서 확인한 솔랭 결과를 JSON으로 넣으면, 넣은 사람의 승패를 <b>초기화한 뒤 기준 게임 이후 경기만</b> 다시 반영해요. 닷지·티어 기록은 그대로 둬요.</p>
-<textarea id="a_js" rows="6" spellcheck="false" placeholder='{"p0":{"rid":"이름#태그","base":1765960000000,"g":[[1765961000000,1],[1765965000000,0]],"tier":3}}'></textarea>
+<textarea id="a_js" rows="6" spellcheck="false" placeholder='{"p0":{"rid":"이름#태그","bw":100,"bl":90,"w":3,"l":2,"tier":3}}  또는  {"p0":{"g":[[게임시각ms,1],[게임시각ms,0]]}}'></textarea>
 <div class="ma"><button class="b pri" id="a_go" type="button">초기화 후 반영</button></div><div class="er" id="a_er"></div></div></main>
 
 <style>
@@ -118,7 +118,7 @@ textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px
 .fd{list-style:none;margin:0;padding:0;background:var(--pn);border:1px solid var(--ln);border-radius:14px}
 .fd li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--ln)}.fd li:first-child{border-top:0}
 .fd time{font-size:13px;color:var(--mu);white-space:nowrap}.fd b{margin-right:6px}
-.k-w{color:var(--w)}.k-l{color:var(--l)}.k-d{color:var(--gd)}.k-t{color:var(--ac)}
+.k-w{color:var(--w)}.k-l{color:var(--l)}.k-d{color:var(--gd)}.k-t{color:var(--ac)}.k-c{color:var(--ac)}
 .fd .x{min-height:36px;font-size:13px;padding:0 10px;color:var(--mu)}.fd .x.c{color:var(--l);border-color:var(--l)}
 .rl{margin:0;padding:0;list-style:none;counter-reset:r}
 .rl li{counter-increment:r;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--ln)}.rl li:first-child{border-top:0}
@@ -232,11 +232,12 @@ function calc(){
  const st={};
  for(const id in pls){const p=pls[id],t=Number(p.t0??-1);st[id]={id,rid:String(p.rid??''),n:String(p.n??''),o:+p.o||0,tm:Number(p.tm??dtm(+p.o||0)),w:0,l:0,g:0,sk:0,pen:0,bon:0,cur:t,mx:t}}
  const au=!!cfg?.auto,ev=evs.filter(e=>!au||(e.k!=='w'&&e.k!=='l'));
- if(au)for(const id in gms)for(const[t,w]of(Array.isArray(gms[id]?.g)?gms[id].g:[]))ev.push({p:id,k:w?'w':'l',ts:+t,auto:1,id:'g'});
+ if(au)for(const id in gms){const G=gms[id]||{};for(const[t,w]of(Array.isArray(G.g)?G.g:[]))ev.push({p:id,k:w?'w':'l',ts:+t,auto:1,id:'g'});if(Array.isArray(G.c)&&(+G.c[0]||+G.c[1]))ev.push({p:id,k:'c',w:+G.c[0]||0,l:+G.c[1]||0,ts:+G.upd||0,auto:1,id:'g'})}
  ev.sort((a,b)=>(a.ts||0)-(b.ts||0));
  for(const e of ev){const s=st[e.p];e.f='';if(!s)continue;
   if(e.k==='w'){s.w++;s.g++;s.sk=0;e.f=e.auto?'솔랭 승리':'승리'}
   else if(e.k==='l'){s.l++;s.g++;s.sk=0;e.f=e.auto?'솔랭 패배':'패배'}
+  else if(e.k==='c'){s.w+=e.w;s.l+=e.l;s.g+=e.w+e.l;s.sk=0;e.f=`솔랭 ${e.w}승 ${e.l}패 반영 (기준 이후 합계)`}
   else if(e.k==='d'){const k=++s.sk;if(k===2){s.pen+=2;e.f='닷지 2연속 → 2패 처리'}else if(k>2){s.pen++;e.f=`닷지 ${k}연속 → 1패 추가 (총 ${k}패)`}else e.f='닷지 1회 (아직 패널티 없음)'}
   else if(e.k==='t'){const v=Number(e.v),fr=s.cur;let b=0;s.cur=v;if(s.mx<0)s.mx=v;else if(v>s.mx){b=3*(v-s.mx);s.mx=v}s.bon+=b;e.f=`티어 ${tn(fr)} → ${tn(v)}`+(b?` · ${b}승 처리`:'')}}
  for(const id in st){const s=st[id];s.sc=s.w+s.bon-s.l-s.pen}
@@ -351,8 +352,8 @@ else{const app=initializeApp(FB);db=getFirestore(app);auth=getAuth(app);
   const ids=Object.keys(J||{}),bad=ids.filter(id=>!pls[id]);if(!ids.length||bad.length){er.textContent=bad.length?`없는 참가자: ${bad.join(', ')}`:'내용이 비었어요.';return}
   er.textContent='반영 중…';const now=Date.now(),ops=[],{st}=calc(),tiers=[];
   try{for(const id of ids){const x=J[id]||{},p=pls[id],base=+(x.base??p.base??0),g=(Array.isArray(x.g)?x.g:[]).map(([t,w])=>[+t,w?1:0]).filter(([t])=>t>base).sort((a,b)=>a[0]-b[0]);
-    const pu={};if(x.rid!=null)pu.rid=String(x.rid);if(x.base!=null)pu.base=base;if(Object.keys(pu).length)ops.push(['s',doc(db,'bets',key,'pl',id),{...p,...pu}]);
-    ops.push(['s',doc(db,'bets',key,'gm',id),{g,upd:now}]);if(x.tier!=null&&+x.tier!==st[id]?.cur)tiers.push([id,+x.tier])}
+    const pu={};if(x.rid!=null)pu.rid=String(x.rid);if(x.base!=null)pu.base=base;for(const f of['bw','bl'])if(x[f]!=null)pu[f]=+x[f];const cc=(x.w!=null||x.l!=null)?[+x.w||0,+x.l||0]:null;if(Object.keys(pu).length)ops.push(['s',doc(db,'bets',key,'pl',id),{...p,...pu}]);
+    ops.push(['s',doc(db,'bets',key,'gm',id),cc?{g,c:cc,upd:now}:{g,upd:now}]);if(x.tier!=null&&+x.tier!==st[id]?.cur)tiers.push([id,+x.tier])}
    ops.push(['s',B(),{...cfg,auto:true,upd:now}]);await run(ops);for(const[id,v]of tiers)await addDoc(EV(),{p:id,k:'t',v,ts:now});
    er.textContent=`${ids.length}명 반영 완료 (${fmt(now)})`;toast('전적을 반영했어요.')}catch(e){er.textContent='';fail(e)}};
  const h=decodeURIComponent(location.hash.slice(1)).trim().toUpperCase(),s=ld();
