@@ -132,7 +132,7 @@ textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px
   <li><div><b>방학 전까지 최소 40판</b><small>닷지·승급 보너스는 판수에 안 들어가요. 실제로 한 판만 셉니다.</small></div></li>
   <li><div><b>자기 계정으로만</b><small>부계정, 대리 금지.</small></div></li>
   <li><div><b>듀오 가능</b></div></li>
-  <li><div><b>닷지 연속 패널티</b><small>게임 없이 닷지 2번 연속이면 2패, 3번 연속이면 3패 처리. 한 판이라도 하면 연속 카운트는 초기화. 닷지 1번은 패널티 없음.</small></div></li>
+  <li><div><b>닷지 연속 패널티</b><small>닷지는 각자 점수판의 닷지 버튼으로 기록(5분 안에만 취소 가능). 게임 없이 닷지 2번 연속이면 2패, 3번 연속이면 3패 처리. 한 판이라도 하면 연속 카운트는 초기화. 닷지 1번은 패널티 없음.</small></div></li>
   <li><div><b>팀 점수</b><small>팀원 각자의 승 − 패(닷지 패널티·승급 보너스 포함)를 모두 더한 값. 40판은 한 명씩 채워야 해요.</small></div></li>
   <li><div><b>티어 승급 = 3승</b><small>아이언→브론즈처럼 티어가 한 단계 오를 때마다 3승 처리. 강등 후 다시 오른 건 이미 찍었던 티어라 보너스 없음.</small></div></li>
  </ol></div>
@@ -154,6 +154,8 @@ textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px
  <form class="mb" id="m_dodge" hidden><h2>닷지 기록</h2><p id="md_who"></p>
   <label for="md_ts">닷지한 시각</label><input id="md_ts" type="datetime-local">
   <p style="font-size:14px;margin-top:6px">연속 닷지 판정은 실제 게임 시각과 비교해서 계산돼요.</p>
+  <div class="ma"><button class="b" type="button" data-close>닫기</button><button class="b pri" type="submit">기록</button></div></form>
+ <form class="mb" id="m_dq" hidden><h2>닷지 기록</h2><p id="mq_txt"></p>
   <div class="ma"><button class="b" type="button" data-close>닫기</button><button class="b pri" type="submit">기록</button></div></form>
  <form class="mb" id="m_del" hidden><h2>기록 지우기</h2><p id="mx_txt"></p>
   <div class="ma"><button class="b" type="button" data-close>닫기</button><button class="b pri" type="submit">지우기</button></div></form>
@@ -216,7 +218,7 @@ async function run(ops){for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);
 
 function gm(m){$('gate').hidden=!m;$('app').hidden=!!m;for(const k of['load','home','join','new','done'])$('g_'+k).hidden=k!==m}
 function toast(m,u){clearTimeout(tt);$('t_msg').textContent=m;undo=u||null;$('t_un').hidden=!u;$('tst').hidden=false;tt=setTimeout(()=>$('tst').hidden=true,u?10000:3500)}
-function fail(e){toast(e?.code==='permission-denied'?'기록은 관리자만 바꿀 수 있어요.':e?.code==='resource-exhausted'?'오늘 Firebase 무료 사용량을 다 썼어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')}
+function fail(e){toast(e?.code==='permission-denied'?'관리자만 할 수 있어요. (닷지 취소는 기록 후 5분 안에만 가능)':e?.code==='resource-exhausted'?'오늘 Firebase 무료 사용량을 다 썼어요.':'저장하지 못했어요. 잠시 뒤 다시 해 주세요.')}
 
 function close_(){uns.forEach(f=>f());uns=[];key=null;cfg=null;pls={};evs=[];gms={};flt=null}
 function leave(msg){close_();sv(null);gm('home');$('h_er').textContent=msg||''}
@@ -263,9 +265,9 @@ function render(){
   <div class="sc ${s.sc>0?'pos':s.sc<0?'neg':''}">${s.sc>0?'+':''}${s.sc}</div>
   <div class="wl"><span class="w">${s.w}승</span>${s.bon?`<small>+${s.bon}보너스</small>`:''} · <span class="l">${s.l}패</span>${s.pen?`<small>+${s.pen}닷지</small>`:''}${s.sk?`<em>닷지 ${s.sk}연속 중</em>`:''}</div>
   <div class="pg"><div class="bar"><i style="width:${Math.min(100,s.g/MIN*100)}%"></i></div><span>${s.g}/${MIN}판${left>0?` · ${left}판 남음${pace}`:' · 최소 판수 달성'}</span></div>
-  ${adm?`<div class="bt">${cfg.auto?'':'<button class="b w" type="button" data-k="w">승</button><button class="b l" type="button" data-k="l">패</button>'}<button class="b" type="button" data-k="d">닷지</button><button class="b" type="button" data-k="t">티어</button><button class="b u" type="button" data-k="u" title="마지막 수동 기록 지우기">취소</button></div>`:''}</div>`}).join(''):'<div class="emp">불러오는 중…</div>';
+  ${!adm?`<div class="bt"><button class="b" type="button" data-k="dd">닷지</button></div>`:''}${adm?`<div class="bt">${cfg.auto?'':'<button class="b w" type="button" data-k="w">승</button><button class="b l" type="button" data-k="l">패</button>'}<button class="b" type="button" data-k="d">닷지</button><button class="b" type="button" data-k="t">티어</button><button class="b u" type="button" data-k="u" title="마지막 수동 기록 지우기">취소</button></div>`:''}</div>`}).join(''):'<div class="emp">불러오는 중…</div>';
  const fe=ev.filter(e=>!flt||e.p===flt).reverse().slice(0,20);
- $('feed').innerHTML=fe.length?fe.map(e=>`<li><time>${fmt(e.ts)}</time><span><b>${esc(st[e.p]?.n??'?')}</b><span class="k-${esc(e.k)}">${esc(e.f)}</span></span>${adm&&!e.auto?`<button class="b x" type="button" data-x="${esc(e.id)}">취소</button>`:'<span></span>'}</li>`).join(''):`<li><span></span><span style="color:var(--mu)">${flt?'이 사람의 기록이 아직 없어요.':'아직 기록이 없어요.'}</span><span></span></li>`;
+ $('feed').innerHTML=fe.length?fe.map(e=>`<li><time>${fmt(e.ts)}</time><span><b>${esc(st[e.p]?.n??'?')}</b><span class="k-${esc(e.k)}">${esc(e.f)}</span></span>${(adm&&!e.auto)||(e.k==='d'&&Date.now()-e.ts<3e5)?`<button class="b x" type="button" data-x="${esc(e.id)}">취소</button>`:'<span></span>'}</li>`).join(''):`<li><span></span><span style="color:var(--mu)">${flt?'이 사람의 기록이 아직 없어요.':'아직 기록이 없어요.'}</span><span></span></li>`;
  $('f_all').hidden=!flt;
  const nm=String(cfg.name||'').trim()||'솔랭내기 점수판';$('h_name').textContent=nm;document.title=nm;$('h_code').textContent=code;$('h_upd').textContent=cfg.upd?` · 전적 갱신 ${fmt(cfg.upd)}`:'';
  $('h_dd').textContent=dd==null?'–':dd>0?'D-'+dd:dd===0?'D-DAY':'마감';
@@ -275,7 +277,7 @@ function render(){
 
 async function add(p,k,v,ts){if(!key)return;const d={p,k,ts:ts||Date.now()};if(k==='t')d.v=v;
  try{const r=await addDoc(EV(),d),n=pls[p]?.n??'';toast(`${n} · ${{w:'승',l:'패',d:'닷지',t:'티어 '+tn(v)}[k]} 기록됨`,()=>deleteDoc(r).catch(fail))}catch(e){fail(e)}}
-function modal(id){$('mdl').hidden=!id;for(const m of['m_tier','m_set','m_dodge','m_del'])$(m).hidden=id!==m}
+function modal(id){$('mdl').hidden=!id;for(const m of['m_tier','m_set','m_dodge','m_del','m_dq'])$(m).hidden=id!==m}
 function askDel(e){if(!e)return;delId=e.id;$('mx_txt').textContent=`${pls[e.p]?.n??'?'} · ${e.f} (${fmt(e.ts)}) 기록을 지울까요?`;modal('m_del')}
 const lv=d=>{const z=new Date(d-new Date(d).getTimezoneOffset()*6e4);return z.toISOString().slice(0,16)};
 
@@ -283,7 +285,9 @@ $('board').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(
  const b=e.target.closest('[data-k]');if(!b)return;const p=b.closest('.row').dataset.p,k=b.dataset.k;
  if(k==='t'){cur=p;const{st}=calc();$('mt_who').textContent=`${pls[p]?.n??''} · 지금 ${tn(st[p]?.cur)}`;$('mt_sel').value=String(Math.min(9,(st[p]?.cur??-1)+1));modal('m_tier');$('mt_sel').focus()}
  else if(k==='d'){cur=p;$('md_who').textContent=pls[p]?.n??'';$('md_ts').value=lv(Date.now());modal('m_dodge')}
+ else if(k==='dd'){cur=p;$('mq_txt').textContent=`${pls[p]?.n??''} 닷지를 지금 시각으로 기록할까요? 잘못 누르면 5분 안에만 취소할 수 있어요.`;modal('m_dq')}
  else if(k==='u'){const{ev}=calc(),l=ev.filter(e=>e.p===p&&!e.auto).pop();l?askDel(l):toast('지울 수동 기록이 없어요.')}else add(p,k)});
+$('m_dq').addEventListener('submit',e=>{e.preventDefault();modal(null);add(cur,'d')});
 $('m_dodge').addEventListener('submit',e=>{e.preventDefault();const t=new Date($('md_ts').value).getTime();modal(null);add(cur,'d',null,isNaN(t)?0:t)});
 $('m_del').addEventListener('submit',e=>{e.preventDefault();const id=delId;modal(null);if(id&&key)deleteDoc(doc(db,'bets',key,'ev',id)).then(()=>toast('기록을 지웠어요.'),fail)});
 $('m_tier').addEventListener('submit',e=>{e.preventDefault();const v=+$('mt_sel').value,{st}=calc();if(v===st[cur]?.cur){toast('지금 티어와 같아요.');return}modal(null);add(cur,'t',v)});
